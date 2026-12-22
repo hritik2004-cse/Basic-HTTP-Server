@@ -1,0 +1,29 @@
+{
+  "name": "http-server",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "tsc",
+    "start": "node ./dist/server.js",
+    "watch": "npx tsc --watch",
+    "dev": "nodemon ./dist/server.js"
+  },
+  "keywords": [
+    "server",
+    "http-server"
+  ],
+  "type": "module",
+  "devDependencies": {
+    "@types/mongoose": "^5.11.96",
+    "@types/node": "^26.6.12",
+    "nodemon": "^3.1.14",
+    "ts-node": "^10.9.2",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "mongoose": "^9.13.6"
+  }
+}
