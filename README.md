@@ -1,79 +1,114 @@
 # HTTP Server
 
-A small REST API for managing users. It is built with Node.js, TypeScript, and Mongoose, and stores data in MongoDB.
+A lightweight user-management REST API built with **Node.js**, **TypeScript**, and **MongoDB** (through Mongoose).
+
+## Tech stack
+
+[![Node.js](https://img.shields.io/badge/Node.js-runtime-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-language-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-database-47A248?logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Mongoose](https://img.shields.io/badge/Mongoose-ODM-880000)](https://mongoosejs.com/)
+
+The server uses Node.js's built-in `http` module; it does not use a web framework such as Express.
+
+## Features
+
+- Create, list, update, and delete users
+- Store user records in MongoDB
+- Return JSON responses
+- Automatically track user creation and update timestamps
 
 ## Requirements
 
 - Node.js and npm
-- A MongoDB instance and its connection URI
+- A running MongoDB server or MongoDB Atlas connection string
 
-## Setup
+## Quick start
 
-1. Open a terminal in this project directory.
-2. Install dependencies:
+### 1. Install dependencies
 
-   ```bash
-   npm install
-   ```
+From the `http-server` directory, run:
 
-3. Create a `.env` file in the project root:
+```bash
+npm install
+```
 
-   ```env
-   PORT=3000
-   MONGODB_URI=mongodb://127.0.0.1:27017
-   ```
+### 2. Configure environment variables
 
-   `PORT` must be an integer. The application uses the `HTTP` database name; configure the URI to connect to your MongoDB server.
+Create a `.env` file in the project root:
 
-4. Compile the TypeScript:
+```env
+PORT=3000
+MONGODB_URI=mongodb://127.0.0.1:27017
+```
 
-   ```bash
-   npm run build
-   ```
+`PORT` must be an integer. The application connects to the database named `HTTP`; `MONGODB_URI` should point to your MongoDB server. Keep real credentials out of source control.
 
-5. Start the server:
+### 3. Build and start
 
-   ```bash
-   npm start
-   ```
+```bash
+npm run build
+npm start
+```
 
-The server connects to MongoDB before listening on the configured port.
+The server connects to MongoDB before it starts listening. With the example configuration, the API is available at `http://localhost:3000`.
 
 ## Development
 
-Run `npm run build` first to create the compiled files in `dist/`. Then start the server with:
+The development script runs Nodemon against the compiled output. Start the TypeScript compiler in watch mode and the server in separate terminals:
 
 ```bash
+# Terminal 1: compile once, then recompile when source files change
+npm run watch
+```
+
+```bash
+# Terminal 2: restart the server when dist/ changes
 npm run dev
 ```
 
-`npm run dev` uses Nodemon to restart the compiled server when files in `dist/` change. To recompile TypeScript automatically while editing, run `npm run watch` in another terminal.
+Make sure `dist/` exists before starting `npm run dev`: run `npm run build` once, or start `npm run watch` first.
 
-## API
+## API reference
 
-The base URL below assumes `PORT=3000`.
+All responses use JSON. The `:id` path parameter is the user’s numeric `id` field, not MongoDB’s `_id`.
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/` | Check that the server is running |
-| `GET` | `/users` | List users, newest first |
-| `POST` | `/users` | Create a user |
-| `PUT` | `/users/:id` | Update a user by its numeric `id` |
-| `DELETE` | `/users/:id` | Delete a user by its numeric `id` |
-
-The `:id` in update and delete paths is the user’s numeric `id` field, not MongoDB’s `_id`.
+| Method | Endpoint | Purpose | Successful status |
+| --- | --- | --- | --- |
+| `GET` | `/` | Health check | `200` |
+| `GET` | `/users` | List users, newest first | `200` |
+| `POST` | `/users` | Create a user | `201` |
+| `PUT` | `/users/:id` | Update a user | `200` |
+| `DELETE` | `/users/:id` | Delete a user | `200` |
 
 ### User fields
 
-| Field | Type | Notes |
+| Field | Type | Constraints |
 | --- | --- | --- |
-| `id` | number | Required, unique, and at least `1` |
-| `name` | string | Required, trimmed, at least 2 characters |
+| `id` | number | Required, unique, minimum value `1` |
+| `name` | string | Required, trimmed, minimum length `2` |
 | `email` | string | Required and unique |
 
-MongoDB adds `_id`; Mongoose also adds `createdAt` and `updatedAt` timestamps.
+Mongoose generates `_id`, `createdAt`, and `updatedAt` for each user.
+
+### Health check
+
+```bash
+curl http://localhost:3000/
+```
+
+Example response:
+
+```json
+{
+  "success": true,
+  "message": "Server is running"
+}
+```
 
 ### Create a user
+
+Send `id`, `name`, and `email` in the request body:
 
 ```bash
 curl -X POST http://localhost:3000/users -H "Content-Type: application/json" -d '{"id":1,"name":"Ada Lovelace","email":"ada@example.com"}'
@@ -84,6 +119,8 @@ curl -X POST http://localhost:3000/users -H "Content-Type: application/json" -d 
 ```bash
 curl http://localhost:3000/users
 ```
+
+The response contains the users in the `data` array, sorted by creation time with the newest first.
 
 ### Update a user
 
@@ -97,27 +134,36 @@ curl -X PUT http://localhost:3000/users/1 -H "Content-Type: application/json" -d
 curl -X DELETE http://localhost:3000/users/1
 ```
 
-In Windows PowerShell, use `curl.exe` in place of `curl`.
+If the user in an update or delete request does not exist, the API returns `404`. Invalid request bodies can return `400`; unexpected server or database errors can return `500`.
 
-API responses are JSON. Successful creation returns HTTP `201`; successful reads, updates, and deletes return HTTP `200`. Requests for a user that does not exist return HTTP `404`.
+> **Windows PowerShell:** Use `curl.exe` instead of `curl` in the examples.
 
 ## Project structure
 
 ```text
-src/
-├── config/       # Environment variables and MongoDB connection
-├── constants/    # Database constants
-├── model/        # Mongoose schemas and models
-├── services/     # JSON response and request-body helpers
-├── types/        # TypeScript types
-└── server.ts     # HTTP server and API routes
+http-server/
+├── src/
+│   ├── config/       # Environment variables and MongoDB connection
+│   ├── constants/    # Database name
+│   ├── model/        # Mongoose user schema and model
+│   ├── services/     # Request-body and JSON response helpers
+│   ├── types/        # TypeScript user type
+│   └── server.ts     # HTTP server and API routes
+├── .env              # Local environment variables (ignored by Git)
+├── .gitignore
+├── package-lock.json
+├── package.json
+├── README.md
+├── tsconfig.json
+├── dist/             # Compiled output (created by npm run build; ignored by Git)
+└── node_modules/     # Installed dependencies (created by npm install; ignored by Git)
 ```
 
 ## npm scripts
 
-| Script | Description |
+| Command | Description |
 | --- | --- |
 | `npm run build` | Compile TypeScript into `dist/` |
-| `npm start` | Run the compiled server |
+| `npm start` | Start the compiled server |
 | `npm run dev` | Run the compiled server with Nodemon |
-| `npm run watch` | Recompile TypeScript when source files change |
+| `npm run watch` | Compile TypeScript and watch for source changes |
